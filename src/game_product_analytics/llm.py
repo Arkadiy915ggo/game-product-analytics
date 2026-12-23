@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -69,6 +70,8 @@ class OllamaClient(LLMClient):
         unload_after_task: bool,
         num_ctx: int,
         num_predict: int,
+        *,
+        trust_env: bool = True,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -77,25 +80,35 @@ class OllamaClient(LLMClient):
         self.unload_after_task = unload_after_task
         self.num_ctx = num_ctx
         self.num_predict = num_predict
+        self.trust_env = trust_env
 
     async def complete(self, *, system: str, user: str) -> str:
-        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+        return await self._chat(system=system, user={"role": "user", "content": user})
+
+    async def complete_json(self, *, system: str, user: str, image: bytes | None = None) -> str:
+        message = {"role": "user", "content": user}
+        if image is not None:
+            message["images"] = [base64.b64encode(image).decode("ascii")]
+        return await self._chat(system=system, user=message, structured=True)
+
+    async def _chat(self, *, system: str, user: dict[str, Any], structured: bool = False) -> str:
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "keep_alive": self.keep_alive,
+            "messages": [{"role": "system", "content": system}, user],
+            "options": {
+                "temperature": 0.2,
+                "num_ctx": self.num_ctx,
+                "num_predict": self.num_predict,
+            },
+        }
+        if structured:
+            payload.update(format="json", think=False)
+        async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=self.trust_env) as client:
             response = await client.post(
                 f"{self.base_url}/api/chat",
-                json={
-                    "model": self.model,
-                    "stream": False,
-                    "keep_alive": self.keep_alive,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                    "options": {
-                        "temperature": 0.2,
-                        "num_ctx": self.num_ctx,
-                        "num_predict": self.num_predict,
-                    },
-                },
+                json=payload,
             )
             response.raise_for_status()
             data = response.json()
@@ -117,7 +130,7 @@ class OllamaClient(LLMClient):
     async def unload(self) -> None:
         if not self.unload_after_task:
             return
-        async with httpx.AsyncClient(timeout=30) as client:
+        async with httpx.AsyncClient(timeout=30, trust_env=self.trust_env) as client:
             try:
                 response = await client.post(
                     f"{self.base_url}/api/generate",
