@@ -35,6 +35,12 @@ class ReviewAnalysisRequest(BaseModel):
     end_date: date | None = Field(default=None, description="Inclusive review creation date")
     max_reviews: int = Field(default=100, ge=1, le=500)
     language: str = Field(default="all", description="Steam review language filter")
+    llm_provider: str | None = Field(
+        default=None, description="LLM provider override: openai, opencode or ollama"
+    )
+    llm_model: str | None = Field(
+        default=None, description="LLM model override for the selected provider"
+    )
 
     @model_validator(mode="after")
     def validate_game_reference(self) -> "ReviewAnalysisRequest":
@@ -42,6 +48,8 @@ class ReviewAnalysisRequest(BaseModel):
             raise ValueError("Either app_id or game_query is required")
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValueError("start_date must be before or equal to end_date")
+        if self.llm_provider is not None and self.llm_provider not in {"openai", "opencode", "ollama"}:
+            raise ValueError("llm_provider must be one of: openai, opencode, ollama")
         return self
 
 

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import uuid
 from abc import ABC, abstractmethod
 from collections import Counter
 from typing import Any
@@ -31,18 +32,35 @@ class LLMClient(ABC):
 
 
 class OpenAICompatibleClient(LLMClient):
-    def __init__(self, api_key: str, base_url: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str,
+        model: str,
+        *,
+        provider: str = "openai",
+        user_agent: str | None = None,
+    ) -> None:
         if not api_key:
-            raise RuntimeError("OPENAI_API_KEY is required for LLM_PROVIDER=openai")
+            raise RuntimeError(f"{provider.upper()}_API_KEY is required for LLM_PROVIDER={provider}")
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.provider = provider
+        self.user_agent = user_agent
+        # Stable per-conversation ID, as OpenCode Go asks its clients to send.
+        self.session_id = uuid.uuid4().hex
 
     async def complete(self, *, system: str, user: str) -> str:
+        headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
+        if self.user_agent:
+            headers["User-Agent"] = self.user_agent
+        if self.provider == "opencode":
+            headers["x-opencode-session"] = self.session_id
         async with httpx.AsyncClient(timeout=60) as client:
             response = await client.post(
                 f"{self.base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+                headers=headers,
                 json={
                     "model": self.model,
                     "temperature": 0.2,
@@ -55,8 +73,35 @@ class OpenAICompatibleClient(LLMClient):
             )
             response.raise_for_status()
             data = response.json()
+        self._log_usage(data)
         content = data["choices"][0]["message"]["content"]
         return str(content or "").strip()
+
+    def _log_usage(self, data: dict[str, Any]) -> None:
+        """Log token usage and billed cost reported by the provider.
+
+        OpenCode inference additionally reports ``usage.cost`` and
+        ``usage.opencode.billing_source``; other providers report plain
+        token counts.
+        """
+        usage = data.get("usage") or {}
+        if not isinstance(usage, dict) or not usage:
+            return
+        parts = [f"provider={self.provider}", f"model={self.model}"]
+        if usage.get("prompt_tokens") is not None:
+            parts.append(f"prompt_tokens={usage['prompt_tokens']}")
+        if usage.get("completion_tokens") is not None:
+            parts.append(f"completion_tokens={usage['completion_tokens']}")
+        if usage.get("cost") is not None:
+            parts.append(f"cost=${usage['cost']}")
+        opencode = usage.get("opencode")
+        if isinstance(opencode, dict):
+            if opencode.get("billing_source"):
+                parts.append(f"billing_source={opencode['billing_source']}")
+            tokens = opencode.get("tokens")
+            if isinstance(tokens, dict) and tokens.get("cache_read"):
+                parts.append(f"cache_read={tokens['cache_read']}")
+        logging.info("LLM usage %s", " ".join(parts))
 
 
 class OllamaClient(LLMClient):
@@ -143,6 +188,14 @@ def build_llm_client(
             settings.openai_base_url,
             model or settings.openai_model,
         )
+    if resolved == "opencode":
+        return OpenAICompatibleClient(
+            settings.opencode_api_key,
+            settings.opencode_base_url,
+            model or settings.opencode_model,
+            provider="opencode",
+            user_agent=settings.user_agent,
+        )
     if resolved == "ollama":
         return OllamaClient(
             settings.ollama_base_url,
@@ -156,7 +209,13 @@ def build_llm_client(
     raise RuntimeError(f"Unsupported LLM provider: {resolved}")
 
 
-async def analyze_reviews(reviews: list[SteamReview], settings: Settings | None = None) -> ReviewAnalysis:
+async def analyze_reviews(
+    reviews: list[SteamReview],
+    settings: Settings | None = None,
+    *,
+    provider: str | None = None,
+    model: str | None = None,
+) -> ReviewAnalysis:
     if not reviews:
         return ReviewAnalysis(
             summary="No reviews found for the selected period.",
@@ -171,7 +230,7 @@ async def analyze_reviews(reviews: list[SteamReview], settings: Settings | None 
 
     settings = settings or load_settings()
     try:
-        client = build_llm_client(settings)
+        client = build_llm_client(settings, model=model, provider=provider)
         llm_text = await client.complete(system=SYSTEM_PROMPT, user=_build_user_prompt(reviews))
         try:
             await client.unload()
