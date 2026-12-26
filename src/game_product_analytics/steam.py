@@ -5,7 +5,7 @@ import json
 import random
 import time
 from datetime import date, datetime, time as dt_time, timezone
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -25,6 +25,8 @@ STEAM_REVIEWS_URL = f"{STEAM_API_BASE_URL}/IUserReviewsService/GetAppReviews/v1/
 # IUserReviewsService enum values.
 FILTER_RECENT = 1  # EUserReviewsAppReviewsFilter: 0=Helpful, 1=Recent, 2=Updated, 3=Funny
 REVIEW_TYPE_ALL = 0
+REVIEW_TYPE_POSITIVE = 1
+REVIEW_TYPE_NEGATIVE = 2
 PURCHASE_TYPE_ALL = 1
 
 
@@ -112,9 +114,13 @@ class SteamClient:
         end_date: date | None = None,
         max_reviews: int = 200,
         language: str = "all",
+        review_type: Literal["all", "positive", "negative"] = "all",
     ) -> list[SteamReview]:
+        review_key = cache_key("fetch_reviews", app_id, start_date, end_date, max_reviews, language)
+        if review_type != "all":
+            review_key = cache_key("fetch_reviews", app_id, start_date, end_date, max_reviews, language, review_type)
         cache_value = self._reviews_cache.get(
-            cache_key("fetch_reviews", app_id, start_date, end_date, max_reviews, language),
+            review_key,
             max_age_seconds=self.settings.steam_reviews_cache_ttl_seconds,
         )
         if cache_value is not None:
@@ -124,13 +130,14 @@ class SteamClient:
         end_ts = _end_of_day_ts(end_date) if end_date else None
         cursor = "*"
         reviews: list[SteamReview] = []
+        polarity = {"all": REVIEW_TYPE_ALL, "positive": REVIEW_TYPE_POSITIVE, "negative": REVIEW_TYPE_NEGATIVE}[review_type]
 
         while len(reviews) < max_reviews:
             input_json: dict[str, Any] = {
                 "appid": app_id,
                 "filter": FILTER_RECENT,
                 "languages": [language],
-                "review_type": REVIEW_TYPE_ALL,
+                "review_type": polarity,
                 "purchase_type": PURCHASE_TYPE_ALL,
                 "num_per_page": min(100, max_reviews - len(reviews)),
                 "cursor": cursor,
@@ -173,12 +180,16 @@ class SteamClient:
             await asyncio.sleep(self.settings.steam_page_delay_seconds)
 
         self._reviews_cache.set(
-            cache_key("fetch_reviews", app_id, start_date, end_date, max_reviews, language),
+            review_key,
             [item.model_dump(mode="json") for item in reviews],
         )
         return reviews
 
-    async def _request_json(self, path: str, *, params: dict[str, Any]) -> dict[str, Any]:
+    async def fetch_public_snapshot(self, url: str) -> dict[str, Any]:
+        """Fetch a public Steam JSON endpoint with the same pacing and cooldown as reviews."""
+        return await self._request_json(url, params=None)
+
+    async def _request_json(self, path: str, *, params: dict[str, Any] | None) -> dict[str, Any]:
         await self._respect_cooldown()
 
         for attempt in range(self.settings.steam_max_retries + 1):
