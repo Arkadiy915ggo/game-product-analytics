@@ -279,7 +279,7 @@ CCU — число одновременно играющих подключён�
 
 Первичный ресёрч проведён 6 октября 2026 года. Документация и условия доступа могут меняться. Материалы поставщиков описывают их собственные методы и результаты, а не независимые гарантии точности.
 
-- [Steam: API отзывов IUserReviewsService](https://partner.steamgames.com/doc/webapi/IUserReviewsService). Старый `/appreviews` помечен устаревшим. Новый API документирует фильтры дат, наигранного времени и другие параметры; это нужно учесть при развитии сборщика.
+- [Steam: API отзывов IUserReviewsService](https://partner.steamgames.com/doc/webapi/IUserReviewsService). Старый `/appreviews` отключён 22.10.2026; сборщик переведён на `GetAppReviews` с серверными фильтрами дат (`date_range_start`/`date_range_end`).
 - [Steam: теги](https://partner.steamgames.com/doc/store/tags). Верхние 20 тегов участвуют в видимости и определении сходства; специфичные теги могут быть информативнее общих.
 - [Steam: текущий онлайн](https://partner.steamgames.com/doc/webapi/ISteamUserStats#GetNumberOfCurrentPlayers). Источник текущего CCU, не готовой исторической серии.
 - [How To Market A Game: исследование аналогов](https://howtomarketagame.com/2021/01/25/how-to-spy-on-your-competition/). Подбор по игровому опыту, визуальному уровню и модели издания. Старые численные эвристики не следует принимать за постоянные правила.

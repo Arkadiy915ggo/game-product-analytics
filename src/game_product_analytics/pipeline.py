@@ -18,6 +18,7 @@ async def analyze_game_reviews(
         request.model_dump(mode="json"),
         settings.resolved_llm_provider,
         settings.openai_model,
+        settings.opencode_model,
         settings.ollama_model,
         settings.ollama_num_ctx,
         settings.ollama_num_predict,
@@ -45,7 +46,12 @@ async def analyze_game_reviews(
             max_reviews=request.max_reviews,
             language=request.language,
         )
-        analysis = await analyze_reviews(reviews, settings=settings)
+        analysis = await analyze_reviews(
+            reviews,
+            settings=settings,
+            provider=request.llm_provider,
+            model=request.llm_model,
+        )
 
     response = ReviewAnalysisResponse(
         game=game,

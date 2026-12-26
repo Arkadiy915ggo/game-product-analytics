@@ -143,13 +143,14 @@ class PilotTest(unittest.TestCase):
                 return httpx.Response(200, json={"response": {"result": 1, "player_count": 0}})
             if params.get("num_per_page") == "0":
                 return httpx.Response(200, json={"query_summary": {"total_reviews": 900, "total_positive": 700}})
-            polarity = params["review_type"]
+            payload = json.loads(params["input_json"])
+            polarity = payload["review_type"]
             review_types.append(polarity)
-            index = 2 if polarity == "negative" else 1
-            return httpx.Response(200, json={"reviews": [{
+            index = 2 if polarity == 2 else 1
+            return httpx.Response(200, json={"response": {"reviews": [{
                 "recommendationid": str(index), "author": {"steamid": str(index)}, "review": "The signs are clear.",
                 "voted_up": index == 1, "timestamp_created": 1767312000, "language": "english",
-            }]})
+            }], "cursor": None}})
 
         real_async_client = httpx.AsyncClient
 
@@ -178,7 +179,7 @@ class PilotTest(unittest.TestCase):
             self.assertEqual(response.json(), cli_payload)
             self.assertEqual(cli_payload["reviews_count"], 1)
             self.assertEqual(len(list(self.root.glob("*.md"))), 1)
-        self.assertEqual(review_types, ["positive", "negative", "all", "all"])
+        self.assertEqual(review_types, [1, 2, 0, 0])
 
 
 if __name__ == "__main__":

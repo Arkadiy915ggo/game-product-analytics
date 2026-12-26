@@ -35,6 +35,9 @@ class Settings:
     openai_api_key: str
     openai_base_url: str
     openai_model: str
+    opencode_api_key: str
+    opencode_base_url: str
+    opencode_model: str
     ollama_base_url: str
     ollama_model: str
     ollama_timeout_seconds: int
@@ -61,7 +64,11 @@ class Settings:
     def resolved_llm_provider(self) -> str:
         if self.llm_provider != "auto":
             return self.llm_provider
-        return "openai" if self.openai_api_key else "ollama"
+        if self.openai_api_key:
+            return "openai"
+        if self.opencode_api_key:
+            return "opencode"
+        return "ollama"
 
 
 @lru_cache(maxsize=1)
@@ -69,14 +76,19 @@ def load_settings() -> Settings:
     load_dotenv()
 
     provider = os.getenv("LLM_PROVIDER", "auto").strip().lower()
-    if provider not in {"auto", "openai", "ollama"}:
-        raise RuntimeError("LLM_PROVIDER must be one of: auto, openai, ollama")
+    if provider not in {"auto", "openai", "opencode", "ollama"}:
+        raise RuntimeError("LLM_PROVIDER must be one of: auto, openai, opencode, ollama")
 
     return Settings(
         llm_provider=provider,
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
         openai_base_url=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/"),
         openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip(),
+        opencode_api_key=os.getenv("OPENCODE_API_KEY", "").strip(),
+        opencode_base_url=os.getenv(
+            "OPENCODE_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+        ).strip().rstrip("/"),
+        opencode_model=os.getenv("OPENCODE_MODEL", "glm-5.3-flash").strip(),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "gemma3:27b").strip(),
         ollama_timeout_seconds=_int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "1800"), 1800),

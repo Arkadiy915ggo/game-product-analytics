@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 from datetime import date
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from game_product_analytics.schemas import ReviewAnalysisRequest
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     load_dotenv()
     parser = argparse.ArgumentParser(description="Analyze Steam reviews for a game")
     parser.add_argument("game_query", nargs="?", help="Steam game name, for example: 'Dota 2'")
@@ -22,6 +24,12 @@ def main() -> None:
     parser.add_argument("--end-date", type=date.fromisoformat, help="YYYY-MM-DD")
     parser.add_argument("--max-reviews", type=int, default=100)
     parser.add_argument("--language", default="all")
+    parser.add_argument(
+        "--provider",
+        choices=["openai", "opencode", "ollama"],
+        help="LLM provider override (default: from LLM_PROVIDER settings)",
+    )
+    parser.add_argument("--model", help="LLM model override for the selected provider")
     parser.add_argument("--out-dir", default="reports", help="Directory for .md reports (default: reports/)")
     parser.add_argument("--json", action="store_true", help="Print raw JSON to stdout")
     args = parser.parse_args()
@@ -33,6 +41,8 @@ def main() -> None:
         end_date=args.end_date,
         max_reviews=args.max_reviews,
         language=args.language,
+        llm_provider=args.provider,
+        llm_model=args.model,
     )
     response = asyncio.run(analyze_game_reviews(request))
 

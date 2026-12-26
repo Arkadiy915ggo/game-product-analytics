@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 import time
 from datetime import date, datetime, time as dt_time, timezone
@@ -14,6 +15,19 @@ from game_product_analytics.schemas import GameSearchResult, SteamReview
 
 
 STEAM_STORE_BASE_URL = "https://store.steampowered.com"
+STEAM_API_BASE_URL = "https://api.steampowered.com"
+
+# Official reviews API. Replaces the deprecated store.steampowered.com/appreviews
+# endpoint, which stopped working on 2026-10-22.
+# https://partner.steamgames.com/doc/webapi/IUserReviewsService
+STEAM_REVIEWS_URL = f"{STEAM_API_BASE_URL}/IUserReviewsService/GetAppReviews/v1/"
+
+# IUserReviewsService enum values.
+FILTER_RECENT = 1  # EUserReviewsAppReviewsFilter: 0=Helpful, 1=Recent, 2=Updated, 3=Funny
+REVIEW_TYPE_ALL = 0
+REVIEW_TYPE_POSITIVE = 1
+REVIEW_TYPE_NEGATIVE = 2
+PURCHASE_TYPE_ALL = 1
 
 
 class SteamError(RuntimeError):
@@ -116,20 +130,28 @@ class SteamClient:
         end_ts = _end_of_day_ts(end_date) if end_date else None
         cursor = "*"
         reviews: list[SteamReview] = []
+        polarity = {"all": REVIEW_TYPE_ALL, "positive": REVIEW_TYPE_POSITIVE, "negative": REVIEW_TYPE_NEGATIVE}[review_type]
 
         while len(reviews) < max_reviews:
-            payload = await self._request_json(
-                f"/appreviews/{app_id}",
-                params={
-                    "json": 1,
-                    "filter": "recent",
-                    "language": language,
-                    "review_type": review_type,
-                    "purchase_type": "all",
-                    "num_per_page": min(100, max_reviews - len(reviews)),
-                    "cursor": cursor,
-                },
+            input_json: dict[str, Any] = {
+                "appid": app_id,
+                "filter": FILTER_RECENT,
+                "languages": [language],
+                "review_type": polarity,
+                "purchase_type": PURCHASE_TYPE_ALL,
+                "num_per_page": min(100, max_reviews - len(reviews)),
+                "cursor": cursor,
+            }
+            # The API applies date filters only when both bounds are set.
+            if start_ts is not None and end_ts is not None:
+                input_json["date_range_start"] = start_ts
+                input_json["date_range_end"] = end_ts
+
+            data = await self._request_json(
+                STEAM_REVIEWS_URL,
+                params={"input_json": json.dumps(input_json)},
             )
+            payload = data.get("response") or {}
             page_reviews = payload.get("reviews", [])
             if not page_reviews:
                 break

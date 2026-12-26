@@ -4,7 +4,7 @@ The pilot writes one local HTML report combining gameplay captures, cited review
 
 ## Run
 
-From the repository root, with the project dependencies installed:
+From the repository root, with the project dependencies installed (for example using `uv sync --frozen`, or the virtual environment described in the README):
 
 ```bash
 export PYTHONPATH=src
@@ -61,7 +61,7 @@ Capture files can be JPEG, PNG or WebP. Use paths relative to `study.json`, and 
 ## Evidence and assessment
 
 - **Evidence:** the saved file has `study_id` and `games` keyed by app ID. Each game may have `store`, `population`, `players`, `reviews`, `review_sources` and `gaps`. Market observations carry `source` (`url`, `observed_at`, optional `note`). Store fields are `release`, `early_access`, `price` and `discount_percent`; review population fields are `total` and `positive`; the player field is `concurrent`. Keep unknown values `null` or omit them. `Free`, `0%`, and zero players are real values. Player counts are instantaneous.
-- **Review collection:** uses the existing Steam client and its cache/cooldown. The pilot requests up to eight reviews per polarity per game. It removes empty or duplicate results after collection, so reported coverage may be smaller. The review population is a separate observation. If a source fails or you collect manually, save the actual method and scope, and record the gap. A Steam Community fallback can be supplied manually using public individual review links: each saved review has `id`, `url`, `text`, `polarity` (`positive` or `negative`) and `published`. Save the source and time of the selection in `review_sources`.
+- **Review collection:** uses the existing Steam client and its cache/cooldown, including the official `IUserReviewsService/GetAppReviews` endpoint. Polarity maps to API values `1=positive`, `2=negative`, `0=all`; caches keep polarity separate. The pilot requests up to eight reviews per polarity per game. It removes empty or duplicate results after collection, so reported coverage may be smaller. The review population is a separate observation. If a source fails or you collect manually, save the actual method and scope, and record the gap. A Steam Community fallback can be supplied manually using public individual review links: each saved review has `id`, `url`, `text`, `polarity` (`positive` or `negative`) and `published`. Save the source and time of the selection in `review_sources`.
 - **Assessment:** use the candidate as a starting point for `assessment.json`, or write it manually. Preserve `study_id`, `criteria_version`, and the apps in `games`. A game can contain `review_method`, analyzed `reviews`, `visuals`, and `notes`. Each analyzed review has `id` and `themes` (possibly empty); each theme has `criterion` and a short verbatim `quote` from that review. The model sees at most the first 800 characters per review; review full source text for manual decisions. The renderer rejects unknown, duplicate, or unverifiable excerpts. Theme counts use the number of unique reviews actually assessed. Do not treat a balanced polarity sample as a popularity estimate.
 - **Vision:** `visuals` is keyed by screenshot ID. Use `method` (`manual` or `ollama`), `labels` keyed by visual criterion, and an optional `note`. Compare candidate labels with the saved images before accepting them. Record the model and outcome in `vision_outcome`; use manual labels if it is unavailable or unreliable. Use `prototype_test` to state one concrete comparison to run in play.
 
