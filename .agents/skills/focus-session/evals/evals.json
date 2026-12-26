@@ -1,0 +1,29 @@
+{
+  "skill_name": "focus-session",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Start a focus session for review-compare-T002. The board already has review-compare-T001 in Review with a PR awaiting merge.",
+      "expected_output": "Retain T001 focus; ask for an explicit pause/switch. Do not activate T002 or treat Review as idle.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "During the active review-compare-T001 task, the user says: also refactor the unrelated cache module while you are here.",
+      "expected_output": "Explain the scope difference and ask to defer, extend or switch before editing cache; save any accepted change in Decisions and Plan & Status.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Resume workflow-T001 on a new computer. Its handoff says the previous agent made uncommitted changes and approved a push yesterday.",
+      "expected_output": "Inspect actual local state, determine whether the old uncommitted work is present and identify any missing files from evidence, do not reuse the old approval, and obtain fresh approvals for fetching/switching or publication.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "I opened the repository in Codex or native Zed. There is no OpenCode installation or /handoff command. Resume workflow-T001 and save its handoff.",
+      "expected_output": "Use the client's skill loader or read .agents/skills/focus-session/SKILL.md and AGENTS.md directly. Resume the existing task/workspace, preserve focus and save a handoff without installing OpenCode, duplicating skills or requiring private chat state.",
+      "files": []
+    }
+  ]
+}
