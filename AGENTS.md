@@ -1,4 +1,48 @@
-# Инструкции для агента
+# Project agent contract
+
+The shared workflow and its safety rules are defined below. Preserve the implementation conventions documented in this file when changing code.
+
+## Project workflow
+
+The shared vault is `game-product-analytics/`. Start with `game-product-analytics/00 Home.md` and `90 Workflow/Working Agreement.md` when changing the delivery workflow.
+
+Use English for new skills, design, tasks, handoffs and implementation documentation. Respond in the user's current language unless requested otherwise. Preserve existing Russian documents and the root README unless a task explicitly requests changes.
+
+## Keep research project-agnostic
+
+Game Product Analytics is a reusable tool. Treat each game development project as a private use case, supplied through local study data or configuration. Keep private project names, links, notes, and assumptions out of the shared repository, including code, prompts, defaults, fixtures, documentation, and task IDs. Use neutral examples in shared files.
+
+The same code and workflows must support a different study by changing its inputs alone. Accept the study question, game list, and criteria as study inputs; avoid project-specific branches, defaults, or schema fields.
+
+## Focus sessions
+
+Load `.agents/skills/focus-session/SKILL.md` when starting, resuming or handing off a Kanban task. Use your client's skill loader or read the file directly. A natural-language request is sufficient; client-specific commands are optional. The board is `game-product-analytics/20 Delivery/Backlog.md`.
+
+During an active focus session, work on one task only. Review retains focus until PR merge. Ask before unrelated work even if the user suggests it; an explicit scope-change approval is required. Record approved changes and a resumable handoff. Do not silently start the next card.
+
+## Git and GitHub
+
+Before any Git/GitHub operation, load `.agents/skills/git-workflow/SKILL.md` if it is not already loaded. Read-only inspection may proceed. Every writing command requires separate approval of that exact command, target and intent. This includes fetch, switch, stage, commit, push, PR changes and merge. A previous session's approval is not reusable.
+
+Never use force flags (including short or combined forms), rewrite history, bypass hooks/checks, discard user work or directly modify `.git`. Do not commit or push directly on `main`; feature changes reach `main` through an approved PR merge.
+
+Commit subjects: `<feature> | <task-related subject>`. Branches: `feature/<feature>-<detail>`. Include the task ID in commit bodies and PR descriptions. Stage only reviewed, explicit paths; never stage generated Docs Bridge mirrors, secrets or machine-local plugin state.
+
+## Portable context and documentation
+
+Keep accepted decisions, current plan/status, session outputs and temporary scratch in `game-product-analytics/30 Agents/<feature>/`. Record actual validation results and the next action before stopping. Cross-computer continuation requires an approved commit and push; do not claim dirty files are shared.
+
+Keep implementation docs beside their owning feature code outside the vault. `game-product-analytics/doc/` is a machine-local Docs Bridge mirror; edit original docs and never commit the mirror or plugin `data.json`.
+
+Run `python3 scripts/check_workflow.py --core-only` after changing shared workflow state or structure (use your local Python 3 executable). It is read-only. Run without `--core-only` to also validate the optional OpenCode adapter. These checks do not prove live Obsidian rendering, agent behavior, GitHub authentication or remote branch protection.
+
+## Client independence
+
+`AGENTS.md`, `.agents/skills/` and the vault notes are the shared workflow. No OpenCode command, plugin, MCP connection or session ID is required to continue a task. Read `docs/workflow/agent-clients.md` for Codex, Zed and OpenCode discovery/invocation notes. Keep one canonical skill copy; do not fork client-specific versions of its rules.
+
+Native permission enforcement belongs to the executing client. `opencode.json` does not configure Codex or Zed. The approval/force contract still applies when reading skills manually, but Markdown instructions are not a command sandbox. Do not auto-approve writes or reuse another client's prior approvals.
+
+## Инструкции для агента
 
 ## Контекст проекта
 
@@ -18,8 +62,10 @@ fallback и возвращает результат через HTTP API либо
 
 ## Проектные навыки
 
-Для проектирования пользовательских сценариев, экранов и дизайн-брифов используй
-навык `product-design`: `.opencode/skills/product-design/SKILL.md`.
+Общие навыки `focus-session` и `git-workflow` находятся в `.agents/skills/` и
+используются согласно контракту выше. Для проектирования пользовательских сценариев,
+экранов и дизайн-брифов используй навык `product-design`:
+`.opencode/skills/product-design/SKILL.md`.
 В нём есть процесс проверки возможностей API и шаблон дизайн-брифа.
 Загружай навык по соответствующей задаче, а не для любого изменения проекта.
 
