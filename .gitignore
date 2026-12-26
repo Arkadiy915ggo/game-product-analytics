@@ -24,3 +24,9 @@ reports/
 .idea/
 .vscode/
 .DS_Store
+
+# Local Obsidian state and generated documentation mirrors
+game-product-analytics/.obsidian/*
+!game-product-analytics/.obsidian/templates.json
+game-product-analytics/doc/
+.project-docs-trash/

@@ -16,6 +16,8 @@
 
 [[PRODUCT_DIRECTION|Product direction and Steam research]] is the original research document. It remains in Russian until a deliberate translation is requested.
 
+[[Документация|Документация]] links to its sections and the project setup instructions.
+
 ## Current feature
 
 [[10 Design/Features/game-research/game-research|game-research — local Steam research MVP]] owns the current task. [[10 Design/Features/workflow/workflow|workflow — delivery and agent workflow]] is paused. See [[20 Delivery/Backlog|the board]] for one active task.

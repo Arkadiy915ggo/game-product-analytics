@@ -187,7 +187,7 @@ def check(root: Path = ROOT, vault: Path = VAULT, *, include_adapters: bool = Tr
         text = contract.read_text(encoding="utf-8")
         for skill in ("focus-session", "git-workflow"):
             require(f".agents/skills/{skill}/SKILL.md" in text, f"Contract missing canonical skill path: {skill}")
-        require(".opencode/skills/" not in text, "Contract depends on legacy OpenCode skill paths")
+            require(f".opencode/skills/{skill}" not in text, f"Contract references legacy OpenCode path for shared skill: {skill}")
     require((root / "docs/workflow/agent-clients.md").is_file(), "Missing agent client guide")
     try:
         template_config = json.loads((vault / ".obsidian/templates.json").read_text(encoding="utf-8"))

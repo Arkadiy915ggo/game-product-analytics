@@ -20,7 +20,7 @@ For the workflow tooling foundation, source documentation is `docs/workflow/impl
 
 ## Install locally
 
-The user maintains the plugin in a separate repository named `plugin-obsidian-tasks`. On this computer it is at `/home/arkadiy915/Repos/Personal/plugin-obsidian-tasks`; choose its local checkout on another computer rather than copying that absolute path into shared state.
+The plugin is maintained in a separate repository named `plugin-obsidian-tasks`. Use the location of its local checkout on each computer.
 
 1. Build with `npm run build:docs` in the plugin repository after installing its dependencies.
 2. Install only `plugins/project-docs-bridge/main.js` and `manifest.json` into this vault's `.obsidian/plugins/project-docs-bridge/`.
